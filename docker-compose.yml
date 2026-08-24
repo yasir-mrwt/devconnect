@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  # 🟢 1. REPRODUCIBLE NODE.JS EXPRESS API BACKEND SERVICE
+  api:
+    build: .
+    container_name: devconnect_api
+    restart: always
+    ports:
+      - "5001:5000"
+    environment:
+      - PORT=5001
+      - NODE_ENV=development
+      # URL-encoded password (%40) passed down to our API code client
+      - DATABASE_URL=postgresql://postgres:Aliza1965%40@postgres:5432/devconnect_db
+      - REDIS_URL=redis://redis:6379
+      - ACCESS_TOKEN_SECRET=random_access_token_of_user_1234567890
+      - REFRESH_TOKEN_SECRET=random_refresh_token_of_user_1234567890
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - .:/usr/src/app
+      - /usr/src/app/node_modules
+
+  # 🔵 2. PRE-BAKED RELATIONAL POSTGRESQL DATABASE ENGINE
+  postgres:
+    image: postgres:18-alpine         # 🟢 Updated: Pulls the official PostgreSQL 18 build natively!
+    container_name: devconnect_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Aliza1965@   # 🟢 Updated: Injects your exact password securely into the database container!
+      POSTGRES_DB: devconnect_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+
+  # 🔴 3. PRE-BAKED HIGH-SPEED REDIS CACHE ENGINE
+  redis:
+    image: redis:7-alpine
+    container_name: devconnect_redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+
+# 🔒 PHYSICAL MAC HDD PERSISTENT ENVELOPES VAULT
+volumes:
+  pgdata:
+  redisdata:
