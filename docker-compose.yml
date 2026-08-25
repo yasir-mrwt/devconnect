@@ -16,9 +16,12 @@ services:
       - REDIS_URL=redis://redis:6379
       - ACCESS_TOKEN_SECRET=random_access_token_of_user_1234567890
       - REFRESH_TOKEN_SECRET=random_refresh_token_of_user_1234567890
+
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy   # 🟢 Tells API to wait until Postgres says "I'm fully initialized!"
+      redis:
+        condition: service_started
     volumes:
       - .:/usr/src/app
       - /usr/src/app/node_modules
@@ -36,7 +39,12 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql
-
+# 🟢 ADD THIS HEALTHCHECK LOCK BLOCK FOR POSTGRES 18+:
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d devconnect_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
   # 🔴 3. PRE-BAKED HIGH-SPEED REDIS CACHE ENGINE
   redis:
     image: redis:7-alpine

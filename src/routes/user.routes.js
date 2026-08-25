@@ -10,11 +10,22 @@ import {
   refreshTokenValidation,
 } from "../middlewares/validation.middleware.js";
 import { authmiddleware } from "../middlewares/auth.middleware.js";
+import { authLimit } from "../middlewares/rateLimiter.middleware.js";
 
 const userRouter = Router();
 
-userRouter.post("/register", registerUserValidation, registerUserController);
-userRouter.post("/login", registerUserValidation, loginUserController);
+userRouter.post(
+  "/register",
+  authLimit,
+  registerUserValidation,
+  registerUserController,
+);
+userRouter.post(
+  "/login",
+  authLimit,
+  registerUserValidation,
+  loginUserController,
+);
 userRouter.post(
   "/refresh",
   refreshTokenValidation,

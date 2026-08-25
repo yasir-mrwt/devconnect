@@ -14,10 +14,17 @@ import {
   deletePostIdValidation,
   commentValidation,
 } from "../middlewares/validation.middleware.js";
+import { globalLimit } from "../middlewares/rateLimiter.middleware.js";
 
 const postRouter = Router();
 
-postRouter.post("/", authmiddleware, postValidation, insertPostTagController);
+postRouter.post(
+  "/",
+  authmiddleware,
+  globalLimit,
+  postValidation,
+  insertPostTagController,
+);
 postRouter.get("/", getAllPostsController);
 postRouter.get("/tags/:tagName", getPostByTagController);
 postRouter.delete(
