@@ -5,6 +5,9 @@ import jwt from "jsonwebtoken";
 import app from "../src/app.js";
 import pool from "../src/config/db.js";
 import { config } from "../src/config/env.js";
+import { emailWorker, postWorker } from "../src/worker.js";
+import { emailQueue, postQueue } from "../src/queues/email.queue.js";
+import redisClient from "../src/utils/redis.js";
 
 //global variables
 const user = {
@@ -271,26 +274,45 @@ test("/api/v1/test-anything-no-route - test the error middleware", async () => {
 
 //this part would run after all the code is executed
 after(async () => {
-  // Delete deepest child rows first so cleanup still works after a failed test.
-  await pool.query(
-    `delete from devconnect.comments where user_id = (select id from devconnect.users where email = $1);`,
-    [user.email],
-  );
+  console.log("🧼 Initializing automated test architecture tear-down...");
 
-  await pool.query(
-    `delete from devconnect.post_tags where post_id in (select id from devconnect.posts where user_id = (select id from devconnect.users where email = $1));`,
-    [user.email],
-  );
+  try {
+    // 1. Close background Worker connection tunnels
+    if (emailWorker) await emailWorker.close();
+    if (postWorker) await postWorker.close();
 
-  await pool.query(
-    `delete from devconnect.posts where user_id = (select id from devconnect.users where email = $1);`,
-    [user.email],
-  );
+    // 2. 🟢 NEW: Close Producer Queue connection tunnels
+    if (emailQueue) await emailQueue.close();
+    if (postQueue) await postQueue.close();
 
-  await pool.query(
-    `delete from devconnect.users where email = any($1::text[]);`,
-    [[user.email, secondUser.email]],
-  );
+    // 3. 🟢 NEW: Disconnect the core Redis cache client connection socket line
+    if (redisClient) await redisClient.quit();
 
-  await pool.end();
+    // 4. Run your clean relational database deletions
+    await pool.query(
+      `delete from devconnect.comments where user_id = (select id from devconnect.users where email = $1);`,
+      [user.email],
+    );
+    await pool.query(
+      `delete from devconnect.post_tags where post_id in (select id from devconnect.posts where user_id = (select id from devconnect.users where email = $1));`,
+      [user.email],
+    );
+    await pool.query(
+      `delete from devconnect.posts where user_id = (select id from devconnect.users where email = $1);`,
+      [user.email],
+    );
+    await pool.query(
+      `delete from devconnect.users where email = any($1::text[]);`,
+      [[user.email, secondUser.email]],
+    );
+
+    // 5. Close the PostgreSQL pool connection link cleanly
+    await pool.end();
+
+    console.log(
+      "📥 All infrastructure sockets disconnected cleanly. Test cycle finalized.",
+    );
+  } catch (error) {
+    console.error("⚠️ Cleanup Hook Error:", error.message);
+  }
 });

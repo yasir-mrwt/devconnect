@@ -6,6 +6,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 dotenv.config({ path: path.join(__dirname, "../../.env") });
+const currentEnv = process.env.NODE_ENV || "development";
 
 const allENVs = [
   "PORT",
@@ -36,16 +37,25 @@ for (const values of allENVs) {
     throw new Error("Tokens cant be same");
   }
 }
+let databaseHost = process.env.DB_HOST || "postgres";
+let databaseName = process.env.DB_NAME || "devconnect_db";
+let redisURLString = process.env.REDIS_URL || "redis://redis:6379";
+
+if (currentEnv === "test") {
+  ((databaseHost = "postgres"),
+    (databaseName = "devconnect_db"),
+    (redisURLString = "redis://redis:6379"));
+}
 
 export const config = {
   port: process.env.PORT,
   dbport: process.env.DB_PORT,
-  dbhost: process.env.DB_HOST,
   dbuser: process.env.DB_USER,
   dbpassword: process.env.DB_PASSWORD,
-  dbname: process.env.DB_NAME,
   access_token: process.env.ACCESS_TOKEN_SECRET,
   refresh_token: process.env.REFRESH_TOKEN_SECRET,
-  node_env: process.env.NODE_ENV,
-  redis_url: process.env.REDIS_URL,
+  dbhost: databaseHost,
+  dbname: databaseName,
+  node_env: currentEnv,
+  redis_url: redisURLString,
 };

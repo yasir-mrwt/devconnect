@@ -8,11 +8,16 @@ import {
   insertPostWithTagsService,
 } from "../services/post.services.js";
 import { catchAsync } from "../utils/catchAsync.js";
+import { postQueue } from "../queues/email.queue.js";
 
 export const insertPostTagController = catchAsync(async (req, res) => {
   const { title, content, tags } = req.body;
   const userId = req.user.id;
   const result = await insertPostWithTagsService(title, content, tags, userId);
+  await postQueue.add("post-created", {
+    title: result.title,
+    type: "create-post",
+  });
 
   return res.status(201).json({
     success: true,

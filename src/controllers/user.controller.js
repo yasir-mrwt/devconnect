@@ -10,14 +10,19 @@ import {
   generateRefreshToken,
 } from "../services/auth.service.js";
 import { catchAsync } from "../utils/catchAsync.js";
+import { emailQueue } from "../queues/email.queue.js";
 
 export const registerUserController = catchAsync(async (req, res) => {
   const { email, password } = req.body;
   const result = await registerUserService(email, password);
+  await emailQueue.add("Send-Email-notification", {
+    email: result.email,
+    type: "welcome",
+  });
 
   return res.status(201).json({
     success: true,
-    message: "user registered successfully",
+    message: "Registration successful! Please check your email inbox folder.",
     data: result,
   });
 });
