@@ -13,37 +13,56 @@ import {
   checkComment,
   deleteCommentForPost,
   getAllComments,
+  Post,
+  JoinedTagRow,
+  CommentsRow,
+  JoinedPostRow
 } from "../models/post.models.js";
 import pool from "../config/db.js";
 import redisClient from "../utils/redis.js";
 import { AppError } from "../utils/AppError.js";
+import { PostContract } from "../schemas/posts.schema.js";
 
-export async function insertPostWithTagsService(title, content, tags, userId) {
+export interface CreatePostServiceResponse { 
+  success: boolean;
+  postId: string,
+  message:string
+
+}
+
+export async function insertPostWithTagsService(payload: PostContract, userId: string): Promise<CreatePostServiceResponse | null> {
   const client = await pool.connect();
   try {
     await client.query("BEGIN;");
-    const result = await insertPost(client, title, content, userId);
-    const post_id = result.id;
-    for (const all of tags) {
-      const allTags = await insertTag(client, all);
-      const tag_id = allTags.id;
-      await insertPostTags(client, post_id, tag_id);
-    }
+    const result = await insertPost(client, payload.title, payload.content, userId);
+    if (result) {
+      const post_id = result.id;
+
+      for (const all of payload.tags) {
+        const allTags = await insertTag(client, all);
+        if (allTags) {
+          const tag_id = allTags.id;
+          await insertPostTags(client, post_id, tag_id);
+        }
+      }
+    
     await client.query("COMMIT;");
     const staleFeedKey = await redisClient.keys("posts:feed:*");
     if (staleFeedKey.length > 0) {
       await redisClient.del(staleFeedKey);
     }
-    return result;
-  } catch (error) {
+    return {postId: result.id, success: true, message: "post created successfully"};
+    }
+return null  } catch (error: unknown) {
     await client.query("ROLLBACK;");
     throw error;
   } finally {
     client.release();
   }
 }
+
 //getting all post through pagination
-export async function getAllposts(limit, offset) {
+export async function getAllposts(limit:number, offset:number):Promise< JoinedPostRow[]|null>{
   const pageNumber = offset / limit + 1;
   const cacheKey = `posts:feed:page:${pageNumber}:limit:${limit}`;
   const cacheData = await redisClient.get(cacheKey);
@@ -59,7 +78,7 @@ export async function getAllposts(limit, offset) {
   return result;
 }
 //get posts by tag name through params
-export async function getPostByTagService(tagName) {
+export async function getPostByTagService(tagName:string):Promise<JoinedTagRow[]|null> {
   const result = await getPostByTagsFilter(tagName);
   if (!result) {
     throw new AppError("error while getting post by tag name", 400);
@@ -67,11 +86,16 @@ export async function getPostByTagService(tagName) {
   return result;
 }
 //delete a single post for a specific user
-export async function deletePostService(postId, userId) {
+export interface DeletePostContract { 
+  success: boolean,
+  message: string,
+  postId:string
+}
+export async function deletePostService( userId:string,postId:string):Promise<DeletePostContract|null> {
   const client = await pool.connect();
   try {
     await client.query("BEGIN;");
-    const post = await getPostOwner(client, postId);
+    const post = await getPostOwner(client, postId) as {user_id:string}|null;
 
     if (!post) {
       throw new AppError(`no post found with this id: ${postId}`, 404);
@@ -85,13 +109,15 @@ export async function deletePostService(postId, userId) {
     const deletePostTagsValue = await deletePostTags(client, postId);
     const deleteComments = await deleteCommentForPost(client, postId);
     const result = await deletePost(client, postId, userId);
-    await client.query("COMMIT;");
-    const staleFeedKey = await redisClient.keys(`posts:feed:*`);
-    if (staleFeedKey.length > 0) {
-      await redisClient.del(staleFeedKey);
-    }
-    return result;
-  } catch (error) {
+    if (result) {
+      await client.query("COMMIT;");
+      const staleFeedKey = await redisClient.keys(`posts:feed:*`);
+      if (staleFeedKey.length > 0) {
+        await redisClient.del(staleFeedKey);
+      }
+      return { postId: result.id, success: true, message: "post deleted Successfully" };
+    }return null
+  } catch (error:unknown) {
     await client.query("ROLLBACK;");
     throw error;
   } finally {
@@ -100,7 +126,7 @@ export async function deletePostService(postId, userId) {
 }
 
 //get all comments on a post
-export async function getAllCommentsService(postId) {
+export async function getAllCommentsService(postId: string): Promise<CommentsRow[] | null> {
   const ifPost = await checkPost(postId);
   if (!ifPost) {
     throw new AppError(` no post found with you given post id:${postId}`, 404);
@@ -119,7 +145,7 @@ export async function getAllCommentsService(postId) {
 }
 
 //adding comment to a post using post and user id
-export async function addCommentService(content, postId, userId) {
+export async function addCommentService(content:string, postId:string, userId:string):Promise<CommentsRow|null> {
   const ifPost = await checkPost(postId);
   if (!ifPost) {
     throw new AppError(`no post found with this id: ${postId}`, 404);
@@ -132,7 +158,7 @@ export async function addCommentService(content, postId, userId) {
   return result;
 }
 
-export async function deleteCommentService(commentId, userId) {
+export async function deleteCommentService(commentId:string, userId:string):Promise<CommentsRow|null> {
   const ifComment = await checkComment(commentId);
   if (!ifComment) {
     throw new AppError(`no comment found with this id: ${commentId}`, 404);

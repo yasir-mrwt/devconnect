@@ -1,8 +1,9 @@
 import { config } from "../config/env.js";
 import jwt from "jsonwebtoken";
 import { AppError } from "../utils/AppError.js";
+import { Request,Response,NextFunction} from "express"
 
-export async function authmiddleware(req, res, next) {
+export async function authmiddleware(req:Request, res:Response, next:NextFunction):Promise<void> {
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader) {
@@ -14,10 +15,10 @@ export async function authmiddleware(req, res, next) {
         new AppError("Authorization header must be: Bearer <accessToken>", 400),
       );
     }
-    const decoded = jwt.verify(token, config.access_token);
+    const decoded = jwt.verify(token, config.access_token || "") as { id: string; email: string }
     req.user = decoded;
     return next();
-  } catch (error) {
+  } catch (error:unknown) {
     return next(error);
   }
 }

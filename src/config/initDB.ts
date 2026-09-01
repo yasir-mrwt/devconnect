@@ -1,6 +1,6 @@
 import pool from "./db.js";
 
-export async function initializeDB() {
+export async function initializeDB():Promise<void> {
   try {
     await pool.query(`create extension if not exists pgcrypto;`);
     await pool.query(`create schema if not exists devconnect;`);
@@ -39,8 +39,12 @@ export async function initializeDB() {
             tag_id uuid references devconnect.tags(id));`);
 
     console.log("database initialized successfully");
-  } catch (error) {
-    console.log("error while initializing database pls check logs", error);
-    throw error;
+  } catch (error: unknown) {
+    if (error instanceof Error) {
+
+
+      console.log("error while initializing database pls check logs", error.message);
+    }
+      throw error;
+    }
   }
-}

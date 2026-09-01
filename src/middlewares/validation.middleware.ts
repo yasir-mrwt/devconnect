@@ -7,8 +7,10 @@ import {
   registerUserSchema,
   refreshTokenSchema,
 } from "../schemas/user.schema.js";
+import { Request,Response,NextFunction} from "express";
 
-export async function registerUserValidation(req, res, next) {
+
+export async function registerUserValidation(req:Request, res:Response, next:NextFunction):Promise<void> {
   const result = registerUserSchema.safeParse(req.body);
   if (!result.success) {
     return next(result.error);
@@ -17,7 +19,7 @@ export async function registerUserValidation(req, res, next) {
   return next();
 }
 
-export async function refreshTokenValidation(req, res, next) {
+export async function refreshTokenValidation(req:Request, res:Response, next:NextFunction):Promise<void> {
   const result = refreshTokenSchema.safeParse(req.body);
   if (!result.success) {
     return next(result.error);
@@ -26,7 +28,7 @@ export async function refreshTokenValidation(req, res, next) {
   return next();
 }
 
-export async function postValidation(req, res, next) {
+export async function postValidation(req:Request, res:Response, next:NextFunction):Promise<void> {
   const result = postSchema.safeParse(req.body);
   if (!result.success) {
     return next(result.error);
@@ -35,7 +37,7 @@ export async function postValidation(req, res, next) {
   return next();
 }
 
-export async function deletePostIdValidation(req, res, next) {
+export async function deletePostIdValidation(req:Request, res:Response, next:NextFunction):Promise<void> {
   const result = deletePostIdSchema.safeParse(req.params);
   if (!result.success) {
     return next(result.error);
@@ -44,7 +46,7 @@ export async function deletePostIdValidation(req, res, next) {
   return next();
 }
 
-export async function commentValidation(req, res, next) {
+export async function commentValidation(req:Request, res:Response, next:NextFunction):Promise<void> {
   const result = commentSchema.safeParse(req.body);
   if (!result.success) {
     return next(result.error);

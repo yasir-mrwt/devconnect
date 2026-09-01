@@ -1,4 +1,4 @@
-import z from "zod";
+import {z} from "zod";
 
 export const postSchema = z.object({
   title: z
@@ -13,15 +13,20 @@ export const postSchema = z.object({
   tags: z.array(z.string()),
 });
 
+export type PostContract=z.infer<typeof postSchema>
+
 export const deletePostIdSchema = z.object({
   id: z
-    .string({ required_error: "post id is required" })
+    .string({ message: "post id is required" })
     .uuid({ message: "invalid id format , must be a valid uuid format id " }),
 });
+export type DeletePostSchemaContract=z.infer<typeof deletePostIdSchema>
 
 export const commentSchema = z.object({
   comment: z
-    .string({ required_error: "comment must be string " })
+    .string({ message: "comment must be string " })
     .min(1, "comment must not be less than one character")
     .trim(),
 });
+
+export type CommentContract=z.infer<typeof commentSchema>

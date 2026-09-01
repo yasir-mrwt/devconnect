@@ -25,6 +25,8 @@ services:
     volumes:
       - .:/usr/src/app
       - /usr/src/app/node_modules
+    command: npx tsx watch server.ts
+  
 
   # 🔵 2. PRE-BAKED RELATIONAL POSTGRESQL DATABASE ENGINE
   postgres:

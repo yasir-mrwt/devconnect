@@ -2,12 +2,13 @@ import redisClient from "../utils/redis.js";
 import redisStore from "rate-limit-redis";
 import rateLimit from "express-rate-limit";
 import { config } from "../config/env.js";
+import { Request } from "express"
 
-const customKeyGenerator = (req) => {
+const customKeyGenerator = (req:Request):string => {
   if (config.node_env === "test") {
     return `test-bypass-${Math.random()}-${Date.now()}`;
   }
-  return req.ip;
+  return req.ip||"unknown-ip";
 };
 
 export const globalLimit = rateLimit({
@@ -18,7 +19,7 @@ export const globalLimit = rateLimit({
   keyGenerator: customKeyGenerator,
   validate: { keyGeneratorIpFallback: false },
   store: new redisStore({
-    sendCommand: (...args) => redisClient.call(...args),
+    sendCommand: (command:string,...args:string[]) => redisClient.call(command,...args)as any,
     prefix: "rl:global:",
   }),
   message: {
@@ -36,7 +37,7 @@ export const authLimit = rateLimit({
   keyGenerator: customKeyGenerator,
   validate: { keyGeneratorIpFallback: false },
   store: new redisStore({
-    sendCommand: (...args) => redisClient.call(...args),
+    sendCommand: (command:string,...args:string[]) => redisClient.call(command,...args)as any,
     prefix: "rl:auth:",
   }),
   message: {

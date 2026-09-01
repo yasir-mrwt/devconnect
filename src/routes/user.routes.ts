@@ -12,7 +12,7 @@ import {
 import { authmiddleware } from "../middlewares/auth.middleware.js";
 import { authLimit } from "../middlewares/rateLimiter.middleware.js";
 
-const userRouter = Router();
+const userRouter:Router = Router();
 
 userRouter.post(
   "/register",

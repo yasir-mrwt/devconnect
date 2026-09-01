@@ -1,5 +1,5 @@
 // src/worker.js
-import { Worker } from "bullmq";
+import { Worker,Job } from "bullmq";
 import { queueConnection } from "./config/queue.js";
 import { config } from "./config/env.js";
 
@@ -12,8 +12,8 @@ console.log(
 // =========================================================================
 export const emailWorker = new Worker(
   "EmailNotificationQueue",
-  async (job) => {
-    const { email, type } = job.data;
+  async (job: Job): Promise<{success:boolean,processedAt:String}> => {
+    const { email, type } = job.data as {email:string,type:string};
 
     // 🟢 SILENCE LOGS DURING AUTOMATED TESTS
     if (config.node_env !== "test") {
@@ -33,7 +33,7 @@ export const emailWorker = new Worker(
       );
     }
 
-    return { success: true, bakedAt: new Date().toISOString() };
+    return { success: true, processedAt: new Date().toISOString() };
   },
   {
     connection: queueConnection,
@@ -46,9 +46,9 @@ export const emailWorker = new Worker(
 // =========================================================================
 export const postWorker = new Worker(
   "PostCreatedQueue",
-  async (job) => {
+  async (job: Job): Promise<{success:boolean,processedAt:string}> => {
     // Extract parameters passed from your Express controller payload safely
-    const { title, type } = job.data;
+    const { title, type } = job.data as {title:string,type:string};
     // 🟢 SILENCE LOGS DURING AUTOMATED TESTS
     if (config.node_env !== "test") {
       console.log(`[🔵 ACTIVE] Chef grabbed job #${job.id}...`);
@@ -81,19 +81,19 @@ export const postWorker = new Worker(
 // =========================================================================
 
 // Email Queue Listeners
-emailWorker.on("completed", (job, result) => {
+emailWorker.on("completed", (job:Job, result:any) => {
   console.log(`[🟢 EMAIL COMPLETED] Job #${job.id} resolved metrics:`, result);
 });
 
-emailWorker.on("failed", (job, error) => {
-  console.error(`[🔴 EMAIL FAILED] Job #${job.id} crashed out:`, error.message);
+emailWorker.on("failed", (job:Job|undefined, error:Error) => {
+  console.error(`[🔴 EMAIL FAILED] Job #${job?.id||"unknown"} crashed out:`, error.message);
 });
 
 // Post Queue Listeners
-postWorker.on("completed", (job, result) => {
+postWorker.on("completed", (job:Job, result:any) => {
   console.log(`[🟢 POST COMPLETED] Job #${job.id} resolved metrics:`, result);
 });
 
-postWorker.on("failed", (job, error) => {
-  console.error(`[🔴 POST FAILED] Job #${job.id} crashed out:`, error.message);
+postWorker.on("failed", (job:Job|undefined, error:Error) => {
+  console.error(`[🔴 POST FAILED] Job #${job?.id||"unknown"} crashed out:`, error.message);
 });

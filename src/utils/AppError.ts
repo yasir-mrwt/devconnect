@@ -1,7 +1,10 @@
 // Create a custom error tool by extending JavaScript's built-in master Error class
 export class AppError extends Error {
+  statusCode: number;
+  status: string;
+  isOperational: boolean;
   // The constructor runs automatically to accept our custom text message and HTTP number code
-  constructor(message, statusCode) {
+  constructor(message:string, statusCode:number) {
     // Pass the incoming text message straight down to the native parent Error engine
     super(message);
 

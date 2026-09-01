@@ -12,9 +12,13 @@ export const registerUserSchema = z.object({
     .max(100, "password cannot be greater than 100 characters"),
 });
 
+export type RegisterUserContract=z.infer<typeof registerUserSchema>
+
 export const refreshTokenSchema = z.object({
   refresh_token: z
-    .string({ required_error: "refresh token is required" })
+    .string({ message: "refresh token is required" })
     .trim()
     .min(1, { message: "refresh token cannot be empty" }),
 });
+
+export type RefreshTokenContract=z.infer<typeof refreshTokenSchema>

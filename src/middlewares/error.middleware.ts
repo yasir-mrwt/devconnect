@@ -1,15 +1,17 @@
 import { config } from "../config/env.js";
 import { AppError } from "../utils/AppError.js";
+import { Request, Response, NextFunction } from "express"
+import { ZodError } from "zod"
 
-const handleZodError = (params) => {
+const handleZodError = (params:ZodError) => {
   const zodError = Object.values(params.flatten().fieldErrors).join(" | ");
   return new AppError(zodError, 400);
 };
 
-const handlePostgresError = (params) => {
+const handlePostgresError = (params:any) => {
   return new AppError("postgres cant have duplicated keys", 409);
 };
-const JwtError = (rawError) => {
+const JwtError = (rawError:any) => {
   let message = "invalid token spotted access cant be granted";
   if (rawError.name === "TokenExpiredError") {
     message = "token expired try to get a new token to access data";
@@ -17,7 +19,7 @@ const JwtError = (rawError) => {
   return new AppError(message, 401);
 };
 
-export const globalErrorMiddleware = (err, req, res, next) => {
+export const globalErrorMiddleware = (err:any, req:Request, res:Response, next:NextFunction) => {
   err.statusCode = err.statusCode || 500;
   err.status = err.status || "error";
 

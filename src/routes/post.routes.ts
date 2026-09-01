@@ -16,7 +16,7 @@ import {
 } from "../middlewares/validation.middleware.js";
 import { globalLimit } from "../middlewares/rateLimiter.middleware.js";
 
-const postRouter = Router();
+const postRouter:Router = Router();
 
 postRouter.post(
   "/",
