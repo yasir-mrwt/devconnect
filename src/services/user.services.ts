@@ -72,7 +72,7 @@ export async function UserRefreshTokenSearchServices(refreshToken:string):Promis
 export async function logoutUserService(userId:string):Promise<SaveRefreshTokenRow> {
   const result = await logoutUser(userId);
   if (!result) {
-    throw new AppError("no user found is revoked");
+    throw new AppError("no user found is revoked",404);
   }
   return result;
 }

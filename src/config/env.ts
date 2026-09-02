@@ -64,7 +64,7 @@ interface EnvConfiguration{
         
 }
 
-export const config :EnvConfiguration= {
+export const config :Readonly<EnvConfiguration>= {
   port: process.env.PORT,
   dbport: process.env.DB_PORT,
   dbuser: process.env.DB_USER,
